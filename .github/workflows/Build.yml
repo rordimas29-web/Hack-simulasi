@@ -1,0 +1,43 @@
+
+name: Extract ZIP Automatically
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download Repository
+        uses: actions/checkout@v4
+
+      - name: Find and Extract ZIP
+        run: |
+          mkdir -p extracted
+
+          FOUND=0
+
+          while IFS= read -r -d '' ZIP; do
+            echo "Mengekstrak: $ZIP"
+            unzip -o "$ZIP" -d extracted
+            FOUND=1
+          done < <(find . -type f -iname "*.zip" \
+            -not -path "./.git/*" \
+            -print0)
+
+          if [ "$FOUND" -eq 0 ]; then
+            echo "Tidak ada file ZIP ditemukan!"
+            exit 1
+          fi
+
+      - name: Upload Extracted Files
+        uses: actions/upload-artifact@v4
+        with:
+          name: BLICK-DARK-Extracted
+          path: extracted/
